@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Leitor de Gabarito OMR — até 90 Questões</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cv-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      background: rgba(255,255,255,0.22);
+      font-weight: 600;
+    }
+    .cv-badge.ready { background: #16a34a; }
+    .btn-config {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Modal Inicial */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .modal-backdrop.hidden { display: none !important; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 1.2rem; color: var(--primary); }
+    .modal p { margin: 0 0 14px; font-size: 0.88rem; color: var(--muted); }
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-item input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+    }
+    .field-group {
+      margin-bottom: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .field-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+    .field-group input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid #cbd5e1;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px 6px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      border: none;
+      background: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    main { padding: 14px; max-width: 780px; margin: 0 auto; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+    }
+    .btn:active { background: var(--primary-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-success { background: var(--success); }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+
+    .camera-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; }
+    .guide-label {
+      position: absolute;
+      top: 10px; left: 10px; right: 10px;
+      text-align: center;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(0,0,0,0.6);
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    canvas#resultCanvas {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      display: none;
+      margin-top: 10px;
+    }
+
+    .status-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .status-ok { background: #dcfce7; color: #166534; }
+    .status-warn { background: #fef3c7; color: #92400e; }
+
+    #keyEditor {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0 20px;
+    }
+    @media (min-width: 560px) {
+      #keyEditor { grid-template-columns: 1fr 1fr; }
+    }
+    .key-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .q-num { font-weight: 700; width: 28px; font-size: 0.88rem; }
+    .opt-group { display: flex; gap: 5px; }
+    .opt-btn {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 2px solid #94a3b8;
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .opt-btn.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .score-box {
+      text-align: center;
+      padding: 16px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      margin-bottom: 10px;
+    }
+    .score-big { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 5px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+    .ok { color: var(--success); font-weight: 700; }
+    .err { color: var(--danger); font-weight: 700; }
+    .warn { color: var(--warning); font-weight: 700; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    input[type="range"] { flex: 1; }
+
+    .printable-sheet {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 18px 20px;
+      text-align: left;
+      color: #000;
+    }
+    .sheet-title {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin: 0 0 10px;
+    }
+    .header-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 16px;
+      border: 1.5px solid #000;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+    .header-field-item {
+      border-bottom: 1px solid #333;
+      padding-bottom: 2px;
+      font-weight: 600;
+    }
+    .header-field-item.full { grid-column: 1 / -1; }
+
+    .instructions-box {
+      border: 1px solid #64748b;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+    .instructions-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+    }
+    .instructions-box ol { margin: 0; padding-left: 18px; }
+    .instructions-box li { margin-bottom: 3px; }
+    .example-wrap {
+      margin: 6px 0;
+      padding: 6px 10px;
+      background: #fff;
+      border: 1px dashed #94a3b8;
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .omr-svg-container { width: 100%; max-width: 600px; margin: 0 auto; }
+
+    @media print {
+      header, .tabs, .no-print, .modal-backdrop { display: none !important; }
+      body { background: #fff; }
+      main { padding: 0; max-width: none; }
+      .panel { display: none !important; }
+      #panel-template { display: block !important; }
+      .card { box-shadow: none; padding: 0; margin: 0; }
+      .printable-sheet { border: none; max-width: 100%; padding: 4mm 6mm; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- POP-UP INICIAL -->
+<div id="setupModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>Configuração do Gabarito</h2>
+    <p>Selecione os dados que devem constar no cabeçalho do arquivo e informe a quantidade de questões.</p>
+
+    <div class="checkbox-grid">
+      <label class="check-item"><input type="checkbox" id="chkNome" checked /> Nome</label>
+      <label class="check-item"><input type="checkbox" id="chkEscola" checked /> Nome da Escola</label>
+      <label class="check-item"><input type="checkbox" id="chkNascimento" /> Data de Nascimento</label>
+      <label class="check-item"><input type="checkbox" id="chkTurma" checked /> Turma</label>
+      <label class="check-item"><input type="checkbox" id="chkAno" /> Ano</label>
+      <label class="check-item"><input type="checkbox" id="chkData" checked /> Data</label>
+    </div>
+
+    <div class="field-group">
+      <label for="inputNumQuestions">Quantidade de questões (1 a 90):</label>
+      <input type="number" id="inputNumQuestions" min="1" max="90" value="20" />
+      <div class="hint">Limite máximo permitido: 90 questões (em até 3 colunas).</div>
+    </div>
+
+    <button type="button" id="btnApplySetup" class="btn">Aplicar e Abrir Programa</button>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <span id="headerTitle">Leitor OMR</span>
+    <span id="cvBadge" class="cv-badge">OpenCV opcional</span>
+  </div>
+  <button type="button" id="btnOpenConfig" class="btn-config">⚙️ Configurar</button>
+</header>
+
+<div class="tabs">
+  <button type="button" class="tab active" data-tab="template">🖨️ Gabarito</button>
+  <button type="button" class="tab" data-tab="key">✏️ Respostas</button>
+  <button type="button" class="tab" data-tab="scan">📷 Ler Foto</button>
+</div>
+
+<main>
+  <!-- ABA 1: GABARITO IMPRIMÍVEL -->
+  <section id="panel-template" class="panel active">
+    <div class="card no-print">
+      <p style="margin-top:0; font-size:0.88rem; color:var(--muted);">
+        O gabarito abaixo foi montado conforme as opções escolhidas. Imprima ou salve como PDF.
+      </p>
+      <button type="button" id="btnPrint" class="btn">🖨️ Imprimir / Salvar PDF do Gabarito</button>
+    </div>
+
+    <div class="printable-sheet">
+      <div class="sheet-title">FOLHA DE RESPOSTAS — GABARITO</div>
+      <div id="dynamicHeaderFields" class="header-fields"></div>
+
+      <div class="instructions-box">
+        <h3>Instruções ao(à) estudante</h3>
+        <ol id="instructionsList"></ol>
+      </div>
+
+      <div class="omr-svg-container">
+        <svg id="sheetSvg" viewBox="0 0 600 800" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+          <rect x="0" y="0" width="600" height="800" fill="#ffffff" />
+          <rect x="14" y="14" width="28" height="28" fill="#000000" />
+          <rect x="558" y="14" width="28" height="28" fill="#000000" />
+          <rect x="14" y="758" width="28" height="28" fill="#000000" />
+          <rect x="558" y="758" width="28" height="28" fill="#000000" />
+          <g id="svgGrid"></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 2: EDITOR DE RESPOSTAS -->
+  <section id="panel-key" class="panel">
+    <div class="card">
+      <p style="margin-top:0; font-size:0.9rem; color:var(--muted);">
+        Indique a alternativa correta de cada questão. Salvo automaticamente no dispositivo.
+      </p>
+      <div id="keyEditor"></div>
+      <div class="btn-row">
+        <button type="button" id="btnSaveKey" class="btn btn-success">💾 Salvar Gabarito</button>
+        <button type="button" id="btnResetKey" class="btn btn-secondary">Limpar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 3: LEITOR POR CÂMERA / FOTO -->
+  <section id="panel-scan" class="panel">
+    <div class="card">
+      <div class="camera-wrapper">
+        <video id="video" playsinline autoplay muted></video>
+        <div class="guide-label">Enquadre os 4 quadrados pretos ao redor da grade de respostas</div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="btnCapture" class="btn">📸 Capturar e Corrigir</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btnStartCam" class="btn btn-secondary">🔄 Ativar Câmera</button>
+        <label class="btn btn-secondary" style="cursor:pointer;">
+          🖼️ Usar Foto
+          <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none;" />
+        </label>
+      </div>
+
+      <div class="slider-row">
+        <span>Sensibilidade:</span>
+        <input type="range" id="thresholdSlider" min="15" max="85" value="40" />
+        <strong id="thresholdVal">40%</strong>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="score-box">
+        <div>Resultado da Correção</div>
+        <div class="score-big" id="scoreText">0 / 0</div>
+        <div id="percentText" style="font-weight:600; color:var(--muted);">0% de acertos</div>
+        <div id="perspectiveStatus" class="status-pill status-ok">Pronto</div>
+      </div>
+
+      <canvas id="resultCanvas"></canvas>
+
+      <div style="margin-top:12px; overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Q.</th>
+              <th>Marcada</th>
+              <th>Correta</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="resultTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<canvas id="workCanvas" style="display:none;"></canvas>
+
+<script>
+  (function () {
+    const OPTIONS = ['A', 'B', 'C', 'D', 'E'];
+    const WARP_W = 600;
+    const WARP_H = 800;
+    const MARKER_TL = { x: 28, y: 28 };
+    const MARKER_BR = { x: 572, y: 772 };
+    const SPAN_X = MARKER_BR.x - MARKER_TL.x;
+    const SPAN_Y = MARKER_BR.y - MARKER_TL.y;
+
+    let cvReady = false;
+    let cvLoading = false;
+    let stream = null;
+    let layout = null;
+
+    let config = {
+      numQuestions: 20,
+      fields: { nome: true, escola: true, nascimento: false, turma: true, ano: false, data: true }
+    };
+    let answerKey = [];
+
+    function safeGetSavedKey() {
+      try {
+        const raw = localStorage.getItem('omr_answer_key_dyn');
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function safeSaveKey(keyArr) {
+      try {
+        localStorage.setItem('omr_answer_key_dyn', JSON.stringify(keyArr));
+      } catch (e) { /* ignora erro de armazenamento em modo restrito */ }
+    }
+
+    function loadOpenCVInBackground() {
+      if (cvLoading || cvReady) return;
+      cvLoading = true;
+      const badge = document.getElementById('cvBadge');
+      badge.textContent = 'Carregando OpenCV…';
+
+      window.Module = {
+        onRuntimeInitialized() {
+          cvReady = true;
+          badge.textContent = 'OpenCV Pronto ✓';
+          badge.classList.add('ready');
+        }
+      };
+
+      const s = document.createElement('script');
+      s.src = 'https://docs.opencv.org/4.x/opencv.js';
+      s.async = true;
+      s.onerror = () => {
+        badge.textContent = 'Modo offline (sem perspectiva auto)';
+      };
+      document.body.appendChild(s);
+    }
+
+    function openSetupModal() {
+      document.getElementById('setupModal').classList.remove('hidden');
+    }
+
+    function applySetup() {
+      const inputEl = document.getElementById('inputNumQuestions');
+      const raw = parseInt(inputEl.value, 10);
+      const numQ = Math.min(90, Math.max(1, isNaN(raw) ? 20 : raw));
+      inputEl.value = numQ;
+
+      config = {
+        numQuestions: numQ,
+        fields: {
+          nome: document.getElementById('chkNome').checked,
+          escola: document.getElementById('chkEscola').checked,
+          nascimento: document.getElementById('chkNascimento').checked,
+          turma: document.getElementById('chkTurma').checked,
+          ano: document.getElementById('chkAno').checked,
+          data: document.getElementById('chkData').checked
+        }
+      };
+
+      const saved = safeGetSavedKey();
+      answerKey = Array.from({ length: numQ }, (_, i) => saved[i] || OPTIONS[i % 5]);
+
+      document.getElementById('headerTitle').textContent = `Leitor OMR (${numQ} Q.)`;
+
+      // Fecha o modal imediatamente
+      document.getElementById('setupModal').classList.add('hidden');
+
+      renderHeaderFields();
+      renderInstructions();
+      computeLayout(numQ);
+      renderTemplateSVG();
+      renderKeyEditor();
+      loadOpenCVInBackground();
+    }
+
+    function openTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'panel-' + tabName);
+      });
+      if (tabName === 'scan' && !stream) {
+        startCamera();
+      }
+    }
+
+    function renderHeaderFields() {
+      const box = document.getElementById('dynamicHeaderFields');
+      const items = [];
+      if (config.fields.nome) items.push({ label: 'Nome:', full: true });
+      if (config.fields.escola) items.push({ label: 'Nome da Escola:', full: true });
+      if (config.fields.nascimento) items.push({ label: 'Data de Nascimento:', full: false });
+      if (config.fields.turma) items.push({ label: 'Turma:', full: false });
+      if (config.fields.ano) items.push({ label: 'Ano:', full: false });
+      if (config.fields.data) items.push({ label: 'Data:', full: false });
+
+      if (items.length === 0) {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = 'grid';
+      box.innerHTML = items.map(it =>
+        `<div class="header-field-item ${it.full ? 'full' : ''}">${it.label}</div>`
+      ).join('');
+    }
+
+    function renderInstructions() {
+      const X = config.numQuestions;
+      const exampleSvg = `
+        <div class="example-wrap">
+          <svg width="290" height="46" viewBox="0 0 290 46" xmlns="http://www.w3.org/2000/svg">
+            <text x="8" y="14" font-family="sans-serif" font-size="9" font-weight="bold" fill="#16a34a">CORRETO:</text>
+            <circle cx="24" cy="30" r="9" fill="#000" stroke="#000" stroke-width="1.5"/>
+            <circle cx="48" cy="30" r="9" fill="#fff" stroke="#000" stroke-width="1.5"/>
+            <text x="48" y="33" text-anchor="middle" font-family="sans-serif" font-size="8">B</text>
+            <circle cx="72" cy="30" r="9" fill="#fff" stroke="#000" stroke-width="1.5"/>
+            <text x="72" y="33" text-anchor="middle" font-family="sans-serif" font-size="8">C</text>
+            <line x1="100" y1="6" x2="100" y2="42" stroke="#cbd5e1" stroke-width="1"/>
+            <text x="115" y="14" font-family="sans-serif" font-size="9" font-weight="bold" fill="#dc2626">INCORRETO:</text>
+            <circle cx="132" cy="30" r="9" fill="#fff" stroke="#000" stroke-width="1.5"/>
+            <path d="M126 24 L138 36 M138 24 L126 36" stroke="#000" stroke-width="1.8"/>
+            <circle cx="164" cy="30" r="9" fill="#fff" stroke="#000" stroke-width="1.5"/>
+            <path d="M158 30 L170 30" stroke="#000" stroke-width="1.8"/>
+            <circle cx="196" cy="30" r="9" fill="#fff" stroke="#000" stroke-width="1.5"/>
+            <circle cx="196" cy="30" r="4" fill="#000"/>
+            <circle cx="228" cy="30" r="9" fill="#fff" stroke="#000" stroke-width="1.5"/>
+            <path d="M222 31 L226 35 L234 25" fill="none" stroke="#000" stroke-width="1.8"/>
+          </svg>
+        </div>
+      `;
+
+      document.getElementById('instructionsList').innerHTML = `
+        <li>Este caderno contém <strong>${X}</strong> questões, numeradas de 1 a ${X}.</li>
+        <li>Confira se a quantidade e a ordem de questões do caderno estão de acordo com as instruções anteriores. Caso contrário, comunique a/o responsável pela aplicação da prova e solicite a substituição de seu caderno.</li>
+        <li>Cada questão tem 5 opções. Apenas uma corresponde à resposta correta.</li>
+        <li>Utilize caneta esferográfica de tinta azul ou preta.</li>
+        <li>Preencha corretamente o cabeçalho com os seus dados.</li>
+        <li>Preencha o gabarito conforme o exemplo abaixo:<br/>${exampleSvg}</li>
+        <li>Leia atentamente as questões.</li>
+        <li>Boa prova!</li>
+      `;
+    }
+
+    function computeLayout(numQ) {
+      const cols = numQ <= 15 ? 1 : (numQ <= 40 ? 2 : 3);
+      const rowsPerCol = Math.ceil(numQ / cols);
+      const innerLeft = 56;
+      const innerRight = 544;
+      const innerTop = 82;
+      const innerBottom = 740;
+      const colWidth = (innerRight - innerLeft) / cols;
+      const rowStep = Math.min(38, (innerBottom - innerTop) / Math.max(1, rowsPerCol));
+      const bubbleAreaStart = cols === 1 ? 120 : (cols === 2 ? 52 : 38);
+      const optStep = cols === 1 ? 62 : (cols === 2 ? 36 : 24);
+      const bubbleR = cols === 1 ? 14 : (cols === 2 ? 11.5 : 8.5);
+      const fontSize = cols === 1 ? 14 : (cols === 2 ? 12 : 9.5);
+      layout = { cols, rowsPerCol, innerLeft, innerTop, colWidth, rowStep, bubbleAreaStart, optStep, bubbleR, fontSize };
+    }
+
+    function svgToWarp(svgX, svgY) {
+      return {
+        x: ((svgX - MARKER_TL.x) / SPAN_X) * WARP_W,
+        y: ((svgY - MARKER_TL.y) / SPAN_Y) * WARP_H
+      };
+    }
+
+    function renderTemplateSVG() {
+      const svgNS = "http://www.w3.org/2000/svg";
+      const group = document.getElementById('svgGrid');
+      group.innerHTML = '';
+      const { cols, rowsPerCol, innerLeft, innerTop, colWidth, rowStep, bubbleAreaStart, optStep, bubbleR, fontSize } = layout;
+
+      for (let c = 0; c < cols; c++) {
+        const colX = innerLeft + c * colWidth;
+
+        OPTIONS.forEach((opt, j) => {
+          const cx = colX + bubbleAreaStart + j * optStep;
+          const txt = document.createElementNS(svgNS, 'text');
+          txt.setAttribute('x', cx);
+          txt.setAttribute('y', innerTop - 16);
+          txt.setAttribute('text-anchor', 'middle');
+          txt.setAttribute('font-family', 'sans-serif');
+          txt.setAttribute('font-size', fontSize);
+          txt.setAttribute('font-weight', 'bold');
+          txt.textContent = opt;
+          group.appendChild(txt);
+        });
+
+        for (let r = 0; r < rowsPerCol; r++) {
+          const qIdx = c * rowsPerCol + r;
+          if (qIdx >= config.numQuestions) break;
+          const cy = innerTop + r * rowStep + bubbleR;
+
+          const qTxt = document.createElementNS(svgNS, 'text');
+          qTxt.setAttribute('x', colX + (cols === 3 ? 12 : 20));
+          qTxt.setAttribute('y', cy + fontSize * 0.35);
+          qTxt.setAttribute('text-anchor', 'middle');
+          qTxt.setAttribute('font-family', 'sans-serif');
+          qTxt.setAttribute('font-size', fontSize);
+          qTxt.setAttribute('font-weight', 'bold');
+          qTxt.textContent = String(qIdx + 1).padStart(2, '0');
+          group.appendChild(qTxt);
+
+          OPTIONS.forEach((_, j) => {
+            const cx = colX + bubbleAreaStart + j * optStep;
+            const circle = document.createElementNS(svgNS, 'circle');
+            circle.setAttribute('cx', cx);
+            circle.setAttribute('cy', cy);
+            circle.setAttribute('r', bubbleR);
+            circle.setAttribute('fill', '#ffffff');
+            circle.setAttribute('stroke', '#000000');
+            circle.setAttribute('stroke-width', cols === 3 ? '1.3' : '1.7');
+            group.appendChild(circle);
+          });
+        }
+      }
+    }
+
+    function renderKeyEditor() {
+      const container = document.getElementById('keyEditor');
+      container.innerHTML = '';
+      for (let i = 0; i < config.numQuestions; i++) {
+        const row = document.createElement('div');
+        row.className = 'key-row';
+        row.innerHTML = `<span class="q-num">${String(i + 1).padStart(2, '0')}</span>`;
+
+        const group = document.createElement('div');
+        group.className = 'opt-group';
+
+        OPTIONS.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt-btn' + (answerKey[i] === opt ? ' selected' : '');
+          btn.textContent = opt;
+          btn.addEventListener('click', () => {
+            answerKey[i] = opt;
+            safeSaveKey(answerKey);
+            renderKeyEditor();
+          });
+          group.appendChild(btn);
+        });
+
+        row.appendChild(group);
+        container.appendChild(row);
+      }
+    }
+
+    async function startCamera() {
+      const video = document.getElementById('video');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('Câmera ao vivo indisponível neste navegador/contexto. Use o botão "Usar Foto".');
+        return;
+      }
+      try {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1706 } },
+          audio: false
+        });
+        video.srcObject = stream;
+      } catch (err) {
+        alert('Não foi possível abrir a câmera ao vivo. Use HTTPS/localhost ou clique em "Usar Foto".');
+      }
+    }
+
+    function captureAndGrade() {
+      const video = document.getElementById('video');
+      if (!video.videoWidth) {
+        alert('Câmera não iniciada. Ative a câmera ou use o botão "Usar Foto".');
+        return;
+      }
+      const work = document.getElementById('workCanvas');
+      const scale = Math.min(1, 1000 / Math.max(video.videoWidth, video.videoHeight));
+      work.width = Math.round(video.videoWidth * scale);
+      work.height = Math.round(video.videoHeight * scale);
+      work.getContext('2d').drawImage(video, 0, 0, work.width, work.height);
+      processImageWithPerspective(work);
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const work = document.getElementById('workCanvas');
+        const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+        work.width = Math.round(img.width * scale);
+        work.height = Math.round(img.height * scale);
+        work.getContext('2d').drawImage(img, 0, 0, work.width, work.height);
+        processImageWithPerspective(work);
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    function tryWarpPerspective(srcCanvas) {
+      if (!cvReady || typeof cv === 'undefined') {
+        return { success: false, reason: 'OpenCV indisponível; leitura direta realizada.' };
+      }
+
+      const src = cv.imread(srcCanvas);
+      const gray = new cv.Mat();
+      const blurred = new cv.Mat();
+      const thresh = new cv.Mat();
+      const contours = new cv.MatVector();
+      const hierarchy = new cv.Mat();
+
+      try {
+        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+        cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+        cv.adaptiveThreshold(blurred, thresh, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 10);
+        cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+        const imgArea = src.rows * src.cols;
+        const candidates = [];
+
+        for (let i = 0; i < contours.size(); i++) {
+          const cnt = contours.get(i);
+          const area = cv.contourArea(cnt);
+          if (area < imgArea * 0.0004 || area > imgArea * 0.08) {
+            cnt.delete();
+            continue;
+          }
+          const approx = new cv.Mat();
+          cv.approxPolyDP(cnt, approx, 0.04 * cv.arcLength(cnt, true), true);
+          if (approx.rows === 4) {
+            const rect = cv.boundingRect(approx);
+            const aspect = rect.width / rect.height;
+            const solidity = area / (rect.width * rect.height);
+            if (aspect >= 0.7 && aspect <= 1.4 && solidity >= 0.7) {
+              const m = cv.moments(cnt);
+              if (m.m00 !== 0) candidates.push({ x: m.m10 / m.m00, y: m.m01 / m.m00 });
+            }
+          }
+          approx.delete();
+          cnt.delete();
+        }
+
+        if (candidates.length < 4) {
+          return { success: false, reason: `Encontrados apenas ${candidates.length} marcadores nos cantos.` };
+        }
+
+        const tl = candidates.reduce((a, b) => (a.x + a.y < b.x + b.y ? a : b));
+        const br = candidates.reduce((a, b) => (a.x + a.y > b.x + b.y ? a : b));
+        const tr = candidates.reduce((a, b) => (a.x - a.y > b.x - b.y ? a : b));
+        const bl = candidates.reduce((a, b) => (a.x - a.y < b.x - b.y ? a : b));
+
+        if (new Set([tl, tr, bl, br]).size < 4) {
+          return { success: false, reason: 'Os 4 marcadores de canto não foram separados.' };
+        }
+
+        const srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, [tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y]);
+        const dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, WARP_W, 0, WARP_W, WARP_H, 0, WARP_H]);
+        const M = cv.getPerspectiveTransform(srcTri, dstTri);
+        const warped = new cv.Mat();
+        cv.warpPerspective(src, warped, M, new cv.Size(WARP_W, WARP_H));
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = WARP_W;
+        outCanvas.height = WARP_H;
+        cv.imshow(outCanvas, warped);
+
+        srcTri.delete(); dstTri.delete(); M.delete(); warped.delete();
+        return { success: true, canvas: outCanvas };
+      } finally {
+        src.delete(); gray.delete(); blurred.delete(); thresh.delete(); contours.delete(); hierarchy.delete();
+      }
+    }
+
+    function processImageWithPerspective(rawCanvas) {
+      const warpedResult = tryWarpPerspective(rawCanvas);
+      const statusEl = document.getElementById('perspectiveStatus');
+      let targetCanvas;
+
+      if (warpedResult.success) {
+        targetCanvas = warpedResult.canvas;
+        statusEl.textContent = 'Perspectiva corrigida automaticamente ✓';
+        statusEl.className = 'status-pill status-ok';
+      } else {
+        statusEl.textContent = `Aviso: ${warpedResult.reason}`;
+        statusEl.className = 'status-pill status-warn';
+        targetCanvas = document.createElement('canvas');
+        targetCanvas.width = WARP_W;
+        targetCanvas.height = WARP_H;
+        targetCanvas.getContext('2d').drawImage(rawCanvas, 0, 0, WARP_W, WARP_H);
+      }
+
+      gradeWarpedCanvas(targetCanvas);
+    }
+
+    function gradeWarpedCanvas(warpedCanvas) {
+      const ctx = warpedCanvas.getContext('2d');
+      const data = ctx.getImageData(0, 0, WARP_W, WARP_H).data;
+
+      const resCanvas = document.getElementById('resultCanvas');
+      resCanvas.width = WARP_W;
+      resCanvas.height = WARP_H;
+      resCanvas.style.display = 'block';
+      const rctx = resCanvas.getContext('2d');
+      rctx.drawImage(warpedCanvas, 0, 0);
+
+      const thresholdPercent = Number(document.getElementById('thresholdSlider').value);
+      const tbody = document.getElementById('resultTableBody');
+      tbody.innerHTML = '';
+
+      let correctCount = 0;
+      const { rowsPerCol, innerLeft, innerTop, colWidth, rowStep, bubbleAreaStart, optStep, bubbleR } = layout;
+      const rRead = (bubbleR / SPAN_X) * WARP_W * 0.72;
+      const rDraw = (bubbleR / SPAN_X) * WARP_W;
+
+      function measureDarkness(cx, cy, radius) {
+        let sum = 0, count = 0;
+        const r2 = radius * radius;
+        for (let y = Math.max(0, Math.floor(cy - radius)); y <= Math.min(WARP_H - 1, Math.ceil(cy + radius)); y++) {
+          for (let x = Math.max(0, Math.floor(cx - radius)); x <= Math.min(WARP_W - 1, Math.ceil(cx + radius)); x++) {
+            if ((x - cx) ** 2 + (y - cy) ** 2 <= r2) {
+              const idx = (y * WARP_W + x) * 4;
+              const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+              sum += (255 - lum);
+              count++;
+            }
+          }
+        }
+        return count ? (sum / count) / 255 * 100 : 0;
+      }
+
+      for (let i = 0; i < config.numQuestions; i++) {
+        const c = Math.floor(i / rowsPerCol);
+        const r = i % rowsPerCol;
+        const colX = innerLeft + c * colWidth;
+        const svgY = innerTop + r * rowStep + bubbleR;
+
+        const scores = OPTIONS.map((opt, j) => {
+          const p = svgToWarp(colX + bubbleAreaStart + j * optStep, svgY);
+          return { opt, cx: p.x, cy: p.y, darkness: measureDarkness(p.x, p.y, rRead) };
+        });
+
+        const minDark = Math.min(...scores.map(s => s.darkness));
+        const marked = scores.filter(s => (s.darkness - minDark) >= (thresholdPercent * 0.42));
+
+        let detected = '—';
+        let statusHtml = '<span class="warn">Em branco</span>';
+        const correctOpt = answerKey[i] || '—';
+
+        if (marked.length === 1) {
+          detected = marked[0].opt;
+          if (detected === correctOpt) {
+            correctCount++;
+            statusHtml = '<span class="ok">Acerto ✓</span>';
+          } else {
+            statusHtml = '<span class="err">Erro ✗</span>';
+          }
+        } else if (marked.length > 1) {
+          detected = 'Dupla';
+          statusHtml = '<span class="warn">Dupla/Rasura</span>';
+        }
+
+        scores.forEach(s => {
+          rctx.beginPath();
+          rctx.arc(s.cx, s.cy, rDraw, 0, Math.PI * 2);
+          if (s.opt === correctOpt) {
+            rctx.strokeStyle = '#16a34a';
+            rctx.lineWidth = 3.2;
+            rctx.stroke();
+          }
+          if (marked.some(m => m.opt === s.opt) && s.opt !== correctOpt) {
+            rctx.strokeStyle = '#dc2626';
+            rctx.lineWidth = 3.2;
+            rctx.stroke();
+          }
+        });
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><strong>${String(i + 1).padStart(2, '0')}</strong></td><td>${detected}</td><td>${correctOpt}</td><td>${statusHtml}</td>`;
+        tbody.appendChild(tr);
+      }
+
+      document.getElementById('scoreText').textContent = `${correctCount} / ${config.numQuestions}`;
+      document.getElementById('percentText').textContent = `${Math.round((correctCount / config.numQuestions) * 100)}% de acertos`;
+      document.getElementById('resultCard').style.display = 'block';
+      document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Vincula todos os eventos após o DOM carregar
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btnApplySetup').addEventListener('click', applySetup);
+      document.getElementById('btnOpenConfig').addEventListener('click', openSetupModal);
+      document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', () => openTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btnSaveKey').addEventListener('click', () => {
+        safeSaveKey(answerKey);
+        alert('Gabarito oficial salvo!');
+      });
+
+      document.getElementById('btnResetKey').addEventListener('click', () => {
+        answerKey = Array(config.numQuestions).fill('');
+        safeSaveKey(answerKey);
+        renderKeyEditor();
+      });
+
+      document.getElementById('btnCapture').addEventListener('click', captureAndGrade);
+      document.getElementById('btnStartCam').addEventListener('click', startCamera);
+      document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+      document.getElementById('thresholdSlider').addEventListener('input', (e) => {
+        document.getElementById('thresholdVal').textContent = e.target.value + '%';
+      });
+    });
+  })();
+</script>
+</body>
+</html>
