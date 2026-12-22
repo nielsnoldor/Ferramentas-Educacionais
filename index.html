@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Leitor de Gabarito OMR — Configurável (até 90 Questões)</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cv-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      background: rgba(255,255,255,0.22);
+      font-weight: 600;
+    }
+    .cv-badge.ready { background: #16a34a; }
+    .btn-config {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.45);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Pop-up (Modal) Inicial */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal h2 {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+      color: var(--primary);
+    }
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-item input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+    }
+    .field-group {
+      margin-bottom: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .field-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+    .field-group input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid #cbd5e1;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px 6px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      border: none;
+      background: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    main { padding: 14px; max-width: 780px; margin: 0 auto; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+    }
+    .btn:active { background: var(--primary-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-success { background: var(--success); }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+
+    .camera-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; }
+    .guide-label {
+      position: absolute;
+      top: 10px; left: 10px; right: 10px;
+      text-align: center;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(0,0,0,0.6);
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    canvas#resultCanvas {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      display: none;
+      margin-top: 10px;
+    }
+
+    .status-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .status-ok { background: #dcfce7; color: #166534; }
+    .status-warn { background: #fef3c7; color: #92400e; }
+
+    /* Editor de gabarito oficial */
+    #keyEditor {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0 20px;
+    }
+    @media (min-width: 560px) {
+      #keyEditor { grid-template-columns: 1fr 1fr; }
+    }
+    .key-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .q-num { font-weight: 700; width: 28px; font-size: 0.88rem; }
+    .opt-group { display: flex; gap: 5px; }
+    .opt-btn {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 2px solid #94a3b8;
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .opt-btn.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .score-box {
+      text-align: center;
+      padding: 16px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      margin-bottom: 10px;
+    }
+    .score-big { font-size: 2rem; font-weight: 800; color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 5px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+    .ok { color: var(--success); font-weight: 700; }
+    .err { color: var(--danger); font-weight: 700; }
+    .warn { color: var(--warning); font-weight: 700; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    input[type="range"] { flex: 1; }
+
+    /* Folha imprimível do gabarito */
+    .printable-sheet {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 18px 20px;
+      text-align: left;
+      color: #000;
+    }
+    .sheet-title {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin: 0 0 10px;
+      letter-spacing: 0.5px;
+    }
+    .header-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 16px;
+      border: 1.5px solid #000;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+    .header-field-item {
+      border-bottom: 1px solid #333;
+      padding-bottom: 2px;
+      font-weight: 600;
+    }
+    .header-field-item.full { grid-column: 1 / -1; }
+
+    .instructions-box {
+      border: 1px solid #64748b;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+    .instructions-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+    }
+    .instructions-box ol {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .instructions-box li { margin-bottom: 3px; }
+    .example-wrap {
+      margin: 6px 0 6px;
+      padding: 6px 10px;
+      background: #fff;
+      border: 1px dashed #94a3b8;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .omr-svg-container {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    @media print {
+      header, .tabs, .no-print, .modal-backdrop { display: none !important; }
+      body { background: #fff; }
+      main { padding: 0; max-width: none; }
+      .panel { display: none !important; }
+      #panel-template { display: block !important; }
+      .card { box-shadow: none; padding: 0; margin: 0; }
+      .printable-sheet {
+        border: none;
+        max-width: 100%;
+        padding: 4mm 6mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- POP-UP INICIAL DE CONFIGURAÇÃO DO GABARITO -->
+<div id="setupModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>Configuração do Gabarito</h2>
+    <p>Selecione os dados que devem constar no cabeçalho do arquivo e informe a quantidade de questões.</p>
+
+    <div class="checkbox-grid">
+      <label class="check-item"><input type="checkbox" id="chkNome" checked /> Nome</label>
+      <label class="check-item"><input type="checkbox" id="chkEscola" checked /> Nome da Escola</label>
+      <label class="check-item"><input type="checkbox" id="chkNascimento" /> Data de Nascimento</label>
+      <label class="check-item"><input type="checkbox" id="chkTurma" checked /> Turma</label>
+      <label class="check-item"><input type="checkbox" id="chkAno" /> Ano</label>
+      <label class="check-item"><input type="checkbox" id="chkData" checked /> Data</label>
+    </div>
+
+    <div class="field-group">
+      <label for="inputNumQuestions">Quantidade de questões (1 a 90):</label>
+      <input type="number" id="inputNumQuestions" min="1" max="90" value="20" />
+      <div class="hint">Limite máximo permitido: 90 questões (organizadas em até 3 colunas).</div>
+    </div>
+
+    <button class="btn" onclick="applySetup()">Aplicar e Abrir Programa</button>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <span id="headerTitle">Leitor OMR</span>
+    <span id="cvBadge" class="cv-badge">Carregando OpenCV…</span>
+  </div>
+  <button class="btn-config" onclick="openSetupModal()">⚙️ Configurar</button>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="openTab('template', this)">🖨️ Gabarito</button>
+  <button class="tab" onclick="openTab('key', this)">✏️ Respostas</button>
+  <button class="tab" onclick="openTab('scan', this)">📷 Ler Foto</button>
+</div>
+
+<main>
+  <!-- ABA 1: MODELO IMPRIMÍVEL COM CABEÇALHO E INSTRUÇÕES -->
+  <section id="panel-template" class="panel active">
+    <div class="card no-print">
+      <p style="margin-top:0; font-size:0.88rem; color:var(--muted);">
+        O gabarito abaixo foi montado conforme as opções escolhidas. Imprima ou salve como PDF.
+      </p>
+      <button class="btn" onclick="window.print()">🖨️ Imprimir / Salvar PDF do Gabarito</button>
+    </div>
+
+    <div class="printable-sheet">
+      <div class="sheet-title">FOLHA DE RESPOSTAS — GABARITO</div>
+
+      <!-- Cabeçalho dinâmico -->
+      <div id="dynamicHeaderFields" class="header-fields"></div>
+
+      <!-- Instruções dinâmicas -->
+      <div class="instructions-box">
+        <h3>Instruções ao(à) estudante</h3>
+        <ol id="instructionsList"></ol>
+      </div>
+
+      <!-- Grade OMR com os 4 marcadores de perspectiva -->
+      <div class="omr-svg-container">
+        <svg id="sheetSvg" viewBox="0 0 600 800" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+          <rect x="0" y="0" width="600" height="800" fill="#ffffff" />
+          <!-- 4 Marcadores Fiduciais Pretos nos cantos -->
+          <rect x="14" y="14" width="28" height="28" fill="#000000" />
+          <rect x="558" y="14" width="28" height="28" fill="#000000" />
+          <rect x="14" y="758" width="28" height="28" fill="#000000" />
+          <rect x="558" y="758" width="28" height="28" fill="#000000" />
+          <g id="svgGrid"></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 2: EDITOR DO GABARITO OFICIAL -->
+  <section id="panel-key" class="panel">
+    <div class="card">
+      <p style="margin-top:0; font-size:0.9rem; color:var(--muted);">
+        Indique a alternativa correta de cada questão. Salvo automaticamente no dispositivo.
+      </p>
+      <div id="keyEditor"></div>
+      <div class="btn-row">
+        <button class="btn btn-success" onclick="saveKey(true)">💾 Salvar Gabarito</button>
+        <button class="btn btn-secondary" onclick="resetKey()">Limpar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 3: SCANNER COM PERSPECTIVA AUTOMÁTICA -->
+  <section id="panel-scan" class="panel">
+    <div class="card">
+      <div class="camera-wrapper">
+        <video id="video" playsinline autoplay muted></video>
+        <div class="guide-label">Enquadre os 4 quadrados pretos ao redor da grade de respostas</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="captureAndGrade()">📸 Capturar e Corrigir</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="startCamera()">🔄 Ativar Câmera</button>
+        <label class="btn btn-secondary" style="cursor:pointer;">
+          🖼️ Usar Foto
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleFileUpload(event)" />
+        </label>
+      </div>
+
+      <div class="slider-row">
+        <span>Sensibilidade:</span>
+        <input type="range" id="thresholdSlider" min="15" max="85" value="40" oninput="updateThresholdLabel()" />
+        <strong id="thresholdVal">40%</strong>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="score-box">
+        <div>Resultado da Correção</div>
+        <div class="score-big" id="scoreText">0 / 0</div>
+        <div id="percentText" style="font-weight:600; color:var(--muted);">0% de acertos</div>
+        <div id="perspectiveStatus" class="status-pill status-ok">Perspectiva corrigida automaticamente</div>
+      </div>
+
+      <canvas id="resultCanvas"></canvas>
+
+      <div style="margin-top:12px; overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Q.</th>
+              <th>Marcada</th>
+              <th>Correta</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="resultTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<canvas id="workCanvas" style="display:none;"></canvas>
+
+<script>
+  let cvReady = false;
+  var Module = {
+    onRuntimeInitialized() {
+      cvReady = true;
+      const badge = document.getElementById('cvBadge');
+      badge.textContent = 'OpenCV Pronto ✓';
+      badge.classList.add('ready');
+    }
+  };
+</script>
+<script async src="https://docs.opencv.org/4.x/opencv.js"></script>
+
+<script>
+  const OPTIONS = ['A', 'B', 'C', 'D', 'E'];
+  const WARP_W = 600;
+  const WARP_H = 800;
+
+  // Centros dos 4 quadrados pretos no SVG (600x800)
+  const MARKER_TL = { x: 28, y: 28 };
+  const MARKER_BR = { x: 572, y: 772 };
+  const SPAN_X = MARKER_BR.x - MARKER_TL.x; // 544
+  const SPAN_Y = MARKER_BR.y - MARKER_TL.y; // 744
+
+  let config = {
+    numQuestions: 20,
+    fields: {
+      nome: true,
+      escola: true,
+      nascimento: false,
+      turma: true,
+      ano: false,
+      data: true
+    }
+  };
+
+  let answerKey = [];
+  let layout = null; // guarda coordenadas calculadas para sincronia exata entre SVG e OMR
+  let stream = null;
+
+  function openSetupModal() {
+    document.getElementById('setupModal').classList.remove('hidden');
+  }
+
+  function applySetup() {
+    const raw = parseInt(document.getElementById('inputNumQuestions').value, 10);
+    const numQ = Math.min(90, Math.max(1, isNaN(raw) ? 20 : raw));
+    document.getElementById('inputNumQuestions').value = numQ;
+
+    config = {
+      numQuestions: numQ,
+      fields: {
+        nome: document.getElementById('chkNome').checked,
+        escola: document.getElementById('chkEscola').checked,
+        nascimento: document.getElementById('chkNascimento').checked,
+        turma: document.getElementById('chkTurma').checked,
+        ano: document.getElementById('chkAno').checked,
+        data: document.getElementById('chkData').checked
+      }
+    };
+
+    // Preserva respostas existentes ou preenche padrão
+    const saved = JSON.parse(localStorage.getItem('omr_answer_key_dyn') || '[]');
+    answerKey = Array.from({ length: numQ }, (_, i) => saved[i] || OPTIONS[i % 5]);
+
+    document.getElementById('headerTitle').textContent = `Leitor OMR (${numQ} Q.)`;
+    document.getElementById('setupModal').classList.add('hidden');
+
+    renderHeaderFields();
+    renderInstructions();
+    computeLayout(numQ);
+    renderTemplateSVG();
+    renderKeyEditor();
+  }
+
+  function openTab(tabName, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('panel-' + tabName).classList.add('active');
+  }
+
+  function renderHeaderFields() {
+    const box = document.getElementById('dynamicHeaderFields');
+    const items = [];
+    if (config.fields.nome) items.push({ label: 'Nome:', full: true });
+    if (config.fields.escola) items.push({ label: 'Nome da Escola:', full: true });
+    if (config.fields.nascimento) items.push({ label: 'Data de Nascimento:', full: false });
+    if (config.fields.turma) items.push({ label: 'Turma:', full: false });
+    if (config.fields.ano) items.push({ label: 'Ano:', full: false });
+    if (config.fields.data) items.push({ label: 'Data:', full: false });
+
+    if (items.length === 0) {
+      box.style.display = 'none';
+      return;
+    }
+    box.style.display = 'grid';
+    box.innerHTML = items.map(it =>
+      `<div class="header-field-item ${it.full ? 'full' : ''}">${it.label}</div>`
+    ).join('');
+  }
+
+  function renderInstructions() {
+    const X = config.numQuestions;
+    const exampleSvg = `
+      <div class="example-wrap">
+        <svg width="290" height="46" viewBox="0 0 290 46" xmlns
